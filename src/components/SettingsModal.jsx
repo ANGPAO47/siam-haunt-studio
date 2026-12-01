@@ -35,7 +35,7 @@ export function SettingsModal({ apiKeys, onSave, onClose }) {
         <form onSubmit={handleSubmit}>
           <div className="field-group">
             <label className="field-label" htmlFor="key-gemini">
-              <span>Google Gemini API Key (เขียนบท + Imagen)</span>
+              <span>Google Gemini API Key (เขียนบท + เจนภาพ + พากย์ไทย ครบในคีย์เดียว)</span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem' }}>aistudio.google.com</span>
             </label>
             <input

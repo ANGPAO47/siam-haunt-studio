@@ -1,6 +1,15 @@
-import { ArrowRight, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { ArrowRight, Loader2, Play, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { PRESET_PROJECTS, SUBGENRES, TONES, buildOfflineScript } from '../data/presets';
+
+const HORROR_IDEA_CHIPS = [
+  'ศาลพระภูมิร้างกลางป่า',
+  'เสียงเคาะประตูหอพักตี 2',
+  'นางรำชุดไทยโบราณ',
+  'เผลอหยิบของไหว้มากิน',
+  'ก้มมองลอดหว่างขา',
+  'เรือนไม้สักปิดตาย 50 ปี',
+];
 
 export function ScriptStudio({
   project,
@@ -16,6 +25,13 @@ export function ScriptStudio({
   const [aspectRatio, setAspectRatio] = useState(project.aspectRatio || '16:9');
   const [shotCount, setShotCount] = useState(project.shots?.length || 4);
   const [isGenerating, setIsGenerating] = useState(false);
+
+  const totalSec = project.shots.reduce((acc, s) => acc + (Number(s.duration) || 5), 0);
+  const heroBg = project.shots?.[0]?.imageUrl || project.thumbnail || '/demo/shot3.jpg';
+
+  function appendIdeaChip(chip) {
+    setIdea((prev) => (prev.trim() ? `${prev.trim()} · ${chip}` : chip));
+  }
 
   async function handleGenerateScript(e) {
     e.preventDefault();
@@ -72,7 +88,6 @@ export function ScriptStudio({
         onNotify('สร้างบทและแตกช็อตด้วย Gemini AI เรียบร้อยแล้ว!');
         onNextStage();
       } else {
-        // Offline Studio Mode
         const generated = buildOfflineScript({
           idea,
           subgenre,
@@ -81,7 +96,9 @@ export function ScriptStudio({
           shotCount,
         });
         onUpdateProject(generated);
-        onNotify('สร้างโครงเรื่องและสตอรี่บอร์ด (Studio Mode) เรียบร้อยแล้ว — ใส่ Gemini Key ในหน้าตั้งค่าเพื่อให้ AI เขียนบทสดได้');
+        onNotify(
+          'สร้างโครงเรื่องและสตอรี่บอร์ด (Studio Mode) เรียบร้อยแล้ว — ใส่ Gemini Key ในหน้าตั้งค่าเพื่อให้ AI เขียนบทสดได้'
+        );
         onNextStage();
       }
     } catch (err) {
@@ -93,22 +110,34 @@ export function ScriptStudio({
 
   return (
     <section aria-label="ห้องเขียนบทและออกแบบโทนหนัง">
-      <div className="section-heading">
-        <div>
-          <h2>1. ห้องเขียนบท &amp; กำหนดโทนภาพ</h2>
+      {/* Cinematic Project Hero Banner */}
+      <div className="studio-hero-banner">
+        <img src={heroBg} alt="" className="studio-hero-bg" aria-hidden="true" />
+        <div className="studio-hero-scrim" aria-hidden="true" />
+
+        <div className="studio-hero-content">
+          <div className="studio-hero-kicker">
+            ACTIVE PROJECT · {project.shots.length} SHOTS · {totalSec}s · {project.aspectRatio}
+          </div>
+          <h2>{project.title}</h2>
           <p>
-            พิมพ์ไอเดียหนังสั้นผีไทยของคุณ หรือเลือกโครงเรื่องต้นแบบด้านขวาเพื่อนำไปเจนภาพ วิดีโอ และเสียงพากย์ต่อได้ทันที
+            {project.logline ||
+              'พิมพ์ไอเดียเรื่องผีไทยของคุณด้านล่าง หรือเลือกโครงเรื่องต้นแบบด้านขวาเพื่อเริ่มสร้างหนังสั้นทันที'}
           </p>
         </div>
-        <button
-          id="btn-go-storyboard"
-          type="button"
-          className="btn btn-gold"
-          onClick={onNextStage}
-        >
-          <span>ไปหน้าสตอรี่บอร์ด ({project.shots.length} ช็อต)</span>
-          <ArrowRight size={16} />
-        </button>
+
+        <div className="studio-hero-actions">
+          <button
+            id="btn-go-storyboard"
+            type="button"
+            className="btn btn-gold"
+            onClick={onNextStage}
+          >
+            <Play size={15} />
+            <span>ไปหน้าสตอรี่บอร์ด ({project.shots.length} ช็อต)</span>
+            <ArrowRight size={15} />
+          </button>
+        </div>
       </div>
 
       <div className="script-layout">
@@ -117,7 +146,7 @@ export function ScriptStudio({
           <div className="field-group">
             <label className="field-label" htmlFor="input-idea">
               <span>ไอเดียเรื่องสั้นผีไทย / พล็อตที่อยากเล่า</span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--gold-leaf)' }}>
                 {apiKeys.geminiKey ? 'Gemini 2.5 Flash พร้อมใช้งาน' : 'Studio Mode (Offline)'}
               </span>
             </label>
@@ -129,9 +158,22 @@ export function ScriptStudio({
               value={idea}
               onChange={(e) => setIdea(e.target.value)}
             />
+            <div className="idea-chips" aria-label="ไอเดียคำสำคัญผีไทย">
+              {HORROR_IDEA_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  className="idea-chip"
+                  onClick={() => appendIdeaChip(chip)}
+                >
+                  + {chip}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="form-grid-3">
+          {/* Spacious 2x2 Grid so dropdown text never clips */}
+          <div className="form-grid-2">
             <div className="field-group">
               <label className="field-label" htmlFor="select-subgenre">
                 แนวผีไทย
@@ -170,34 +212,37 @@ export function ScriptStudio({
 
             <div className="field-group">
               <label className="field-label" htmlFor="select-ratio">
-                สัดส่วนภาพ &amp; จำนวนช็อต
+                สัดส่วนภาพ (แพลตฟอร์ม)
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 78px', gap: 8 }}>
-                <select
-                  id="select-ratio"
-                  className="select"
-                  value={aspectRatio}
-                  onChange={(e) => {
-                    setAspectRatio(e.target.value);
-                    onUpdateProject({ ...project, aspectRatio: e.target.value });
-                  }}
-                >
-                  <option value="16:9">16:9 (YouTube)</option>
-                  <option value="9:16">9:16 (TikTok)</option>
-                </select>
-                <select
-                  id="select-shot-count"
-                  className="select"
-                  value={shotCount}
-                  onChange={(e) => setShotCount(Number(e.target.value))}
-                  aria-label="จำนวนช็อต"
-                >
-                  <option value={3}>3 ช็อต</option>
-                  <option value={4}>4 ช็อต</option>
-                  <option value={5}>5 ช็อต</option>
-                  <option value={6}>6 ช็อต</option>
-                </select>
-              </div>
+              <select
+                id="select-ratio"
+                className="select"
+                value={aspectRatio}
+                onChange={(e) => {
+                  setAspectRatio(e.target.value);
+                  onUpdateProject({ ...project, aspectRatio: e.target.value });
+                }}
+              >
+                <option value="16:9">16:9 แนวนอน (YouTube / Facebook)</option>
+                <option value="9:16">9:16 แนวตั้ง (Reels / TikTok / Shorts)</option>
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="select-shot-count">
+                จำนวนช็อต (ความยาวโดยประมาณ)
+              </label>
+              <select
+                id="select-shot-count"
+                className="select"
+                value={shotCount}
+                onChange={(e) => setShotCount(Number(e.target.value))}
+              >
+                <option value={3}>3 ช็อต (~15 วินาที)</option>
+                <option value={4}>4 ช็อต (~20 วินาที)</option>
+                <option value={5}>5 ช็อต (~25 วินาที)</option>
+                <option value={6}>6 ช็อต (~30 วินาที)</option>
+              </select>
             </div>
           </div>
 

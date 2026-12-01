@@ -132,11 +132,11 @@ export function StoryboardStudio({
       return;
     }
 
-    if (!apiKeys.elevenLabsKey) {
+    if (!apiKeys.elevenLabsKey && !apiKeys.geminiKey) {
       // Preview using browser Thai TTS immediately
       horrorAudio.speakThaiBrowserTTS(shot.narration);
       onNotify(
-        'กำลังทดลองอ่านด้วยเสียงภาษาไทยของเบราว์เซอร์ (ใส่ ElevenLabs Key ในตั้งค่าเพื่อสร้างไฟล์เสียงพากย์สมจริง)'
+        'กำลังทดลองอ่านด้วยเสียงภาษาไทยของเบราว์เซอร์ (ใส่ Gemini Key หรือ ElevenLabs Key ในตั้งค่าเพื่อสร้างไฟล์เสียงพากย์สมจริง)'
       );
       return;
     }
@@ -148,6 +148,7 @@ export function StoryboardStudio({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           elevenLabsKey: apiKeys.elevenLabsKey,
+          geminiKey: apiKeys.geminiKey,
           text: shot.narration,
           voiceId: apiKeys.elevenLabsVoiceId || 'pNInz6obpgDQGcFmaJgB',
         }),
@@ -156,7 +157,7 @@ export function StoryboardStudio({
       if (!res.ok) throw new Error(data.error || 'สร้างเสียงพากย์ไม่สำเร็จ');
       updateShot(shot.id, { audioUrl: data.audioUrl });
       horrorAudio.playVoiceoverUrl(data.audioUrl);
-      onNotify(`สร้างเสียงพากย์ช็อต "${shot.title}" สำเร็จ!`);
+      onNotify(`สร้างเสียงพากย์ช็อต "${shot.title}" ด้วย ${data.provider} สำเร็จ!`);
     } catch (err) {
       onNotify(err.message, 'error');
     } finally {
